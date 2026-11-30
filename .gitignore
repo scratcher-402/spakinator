@@ -1,3 +1,5 @@
 test
 tree_dump.dot
 akinator
+compile_commands.json
+*.kate-swp

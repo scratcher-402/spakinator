@@ -2,14 +2,21 @@
 #include "guess.h"
 #include "spdebug.h"
 
+// TODO: compare + definition
+// TODO*: озвучка через espeak
+// TODO*: GUI
+
+// TODO: better messages
+// TODO: check warnings
+// TODO*: run dot from program, more beautiful, verify
 int main(int argc, const char** argv) {
     if (argc != 2) {
-        fprintf(stderr, "Usage: %s path/to/db.txt\n", (argc == 1) ? argv[0] : "akinator");
+        fprintf(stderr, "Usage: %s path/to/db.txt\n", (argc != 0) ? argv[0] : "akinator");
         return 1;
     }
 
     const char* db_path = argv[1];
-    Database db = {0};
+    Database db = {};
     DBError db_err = db_load(db_path, &db);
     if (db_err) {
         $fatal("Could not load database '%s'", db_path);
@@ -19,7 +26,7 @@ int main(int argc, const char** argv) {
     int ret = 0;
 
     while (1) {
-        char choice = 0;
+        int choice = 0;
         printf(
             "Select action: \n"
             " 1) Start guessing\n"
@@ -27,7 +34,7 @@ int main(int argc, const char** argv) {
             " 0) Quit\n"
             "> "
         );
-        int count = scanf(" %c", &choice);
+        int count = scanf(" %d", &choice);
         if (count != 1) {
             $errno;
             $fatal("Input error");
@@ -36,7 +43,7 @@ int main(int argc, const char** argv) {
         }
 
         switch (choice) {
-            case '1':
+            case 1: {
                 GuessError guess_err = guess_start(&db);
                 if (guess_err == GUESS_UPDATE_DB) {
                     db_err = db_save(&db);
@@ -54,22 +61,25 @@ int main(int argc, const char** argv) {
                 }
 
                 break;
+            }
 
-            case '2':
-                TreeError tree_err = tree_dot_dump(db.root);
-                if (tree_err) {
-                    $err("Could not dump tree to dot file");
-                } else {
-                    $info("Dot dump saved to tree_sump.dot");
+            case 2:
+                {
+                    TreeError tree_err = tree_dot_dump(db.root);
+                    if (tree_err) {
+                        $err("Could not dump tree to dot file");
+                    } else {
+                        $info("Dot dump saved to tree_sump.dot");
+                    }
                 }
 
                 break;
 
-            case '0':
+            case 0:
                 goto cleanup;
 
             default:
-                $err("Unknown choice: '%c'");
+                $err("Unknown choice: '%d'", choice);
                 break;
         }
     }

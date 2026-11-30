@@ -12,6 +12,53 @@ static inline void print_tag(size_t depth) {
     putchar(' ');
 }
 
+typedef enum {
+    YN_NO_DEFAULT = 0,
+    YN_DEFAULT_N = 1,
+    YN_DEFAULT_Y = 2,
+} YesNoDefault;
+
+static GuessError read_yes_no(YesNoDefault def, bool* ans) {
+    char choice = 0;
+
+    do {
+        int count = scanf("%c", &choice);
+        if (count != 1) {
+            $errno;
+            $err("[read_yes_no] Error while reading user input");
+            return GUESS_IO_ERROR;
+        }
+
+        if (choice != '\n') {
+            int c = 0;
+            do {
+                c = getchar();
+            } while (c != '\n' && c != EOF); // clear input
+
+            if (c == EOF) {
+                $err("[read_yes_no] Error while reading user input");
+                return GUESS_IO_ERROR;
+            }
+        }
+    } while (def == YN_NO_DEFAULT && choice == '\n');
+
+    if (choice == 'y' || choice == 'Y') {
+        *ans = true;
+        return GUESS_OK;
+    } else if (choice == 'n' || choice == 'N') {
+        *ans = false;
+        return GUESS_OK;
+    } else {
+        if (def == YN_NO_DEFAULT) {
+            puts("Please enter Y or N.");
+            return read_yes_no(def, ans);
+        } else {
+            *ans = (bool)(def - 1);
+            return GUESS_OK;
+        }
+    }
+}
+
 static int create_new_item_from_input(TreeNode** node) {
     char* text = NULL;
     size_t n = 0;
@@ -42,57 +89,40 @@ static int create_new_item_from_input(TreeNode** node) {
 static int nonexistent_item(TreeNode* node, TreeAttachMode mode) {
     printf("There is no elements matching these criteria. Would you like to add one? [y/N] ");
 
-    char choice = 0;
-    int count = scanf(" %c", &choice);
-    if (count != 1) {
-        $errno;
-        $err("[nonexistent_item] Error while reading user input");
-        return GUESS_IO_ERROR;
-    }
-
-    if (choice != '\n') getchar();
+    bool choice = false;
+    GuessError guess_err = read_yes_no(YN_DEFAULT_N, &choice);
+    if (guess_err) return guess_err;
 
     int err = 0;
     TreeNode* new_node = NULL;
     TreeError tree_err = TREE_OK;
 
-    switch (choice) {
-        case 'y':
-        case 'Y':
-            printf("What is it? > ");
-            err = create_new_item_from_input(&new_node);
-            if (err) return err;
+    if (choice) {
+        printf("What is it? > ");
+        err = create_new_item_from_input(&new_node);
+        if (err) return err;
 
-            tree_err = tree_attach(node, new_node, mode);
-            if (tree_err) {
-                $err("[nonexistent_item] Error while attaching new node");
-                tree_free(&new_node);
-                return GUESS_TREE_ERROR;
-            }
+        tree_err = tree_attach(node, new_node, mode);
+        if (tree_err) {
+            $err("[nonexistent_item] Error while attaching new node");
+            tree_free(&new_node);
+            return GUESS_TREE_ERROR;
+        }
 
-            return GUESS_UPDATE_DB;
-
-        case 'n':
-        case 'N':
-        default:
-            return 0;
+        return GUESS_UPDATE_DB;
     }
+
+    return 0;
 }
 
 static int handle_leaf(TreeNode* node) {
     printf("Is it %s? [Y/n] ", node->el.text);
 
-    char choice = 0;
-    int count = scanf(" %c", &choice);
-    if (count != 1) {
-        $errno;
-        $err("[handle_leaf] Error while reading user input");
-        return GUESS_IO_ERROR;
-    }
+    bool choice = false;
+    GuessError guess_err = read_yes_no(YN_DEFAULT_Y, &choice);
+    if (guess_err) return guess_err;
 
-    if (choice != '\n') getchar();
-
-    if (choice == 'n' || choice == 'N') {
+    if (!choice) {
         TreeNode* old_variant = NULL;
         TreeNode* new_variant = NULL;
 
@@ -100,7 +130,9 @@ static int handle_leaf(TreeNode* node) {
         int err = create_new_item_from_input(&new_variant);
         if (err) return err;
 
-        printf("What makes %s different from %s? > ", new_variant->el.text, node->el.text);
+        printf("What makes %s different from %s?\n"
+                "Enter a yes/no question with a question mark, for example: 'Is it a movie character?'"
+                "> ", new_variant->el.text, node->el.text);
         err = create_new_item_from_input(&old_variant);
         if (err) return err;
 
@@ -109,27 +141,15 @@ static int handle_leaf(TreeNode* node) {
         node->el.text = question;
 
         printf("Is this statement true for %s? (otherwise it is true for %s) [Y/n] ", new_variant->el.text, old_variant->el.text);
-        choice = 0;
-        int count = scanf(" %c", &choice);
-        if (count != 1) {
-            $errno;
-            $err("[handle_leaf] Error while reading user input");
-            return GUESS_IO_ERROR;
-        }
+        guess_err = read_yes_no(YN_DEFAULT_Y, &choice);
+        if (guess_err) return guess_err;
 
-        if (choice != '\n') getchar();
-
-        switch (choice) {
-            case 'n':
-            case 'N':
-                tree_attach(node, new_variant, TREE_ATTACH_LEFT);
-                tree_attach(node, old_variant, TREE_ATTACH_RIGHT);
-
-            case 'y':
-            case 'Y':
-            default:
-                tree_attach(node, new_variant, TREE_ATTACH_RIGHT);
-                tree_attach(node, old_variant, TREE_ATTACH_LEFT);
+        if (choice) {
+            tree_attach(node, new_variant, TREE_ATTACH_RIGHT);
+            tree_attach(node, old_variant, TREE_ATTACH_LEFT);
+        } else {
+            tree_attach(node, new_variant, TREE_ATTACH_LEFT);
+            tree_attach(node, old_variant, TREE_ATTACH_RIGHT);
         }
 
         return GUESS_UPDATE_DB;
@@ -146,46 +166,37 @@ int guess_handler(TreeNode* node, TreeWalkDirection* direction, TreeNodeType typ
 
     print_tag(depth);
 
-    if (type == TNT_LEAF) {
+    if (tree_is_leaf(node)) {
         int err = handle_leaf(node);
         *direction = TWD_QUIT;
         return err;
     } else {
-        printf("%s [Y/n] ", node->el.text);
+        printf("%s [y/n] ", node->el.text);
 
-        char choice = 0;
-        int count = scanf(" %c", &choice);
-        if (count != 1) {
-            $err("[guess_handler] Could not read user choice");
-            return GUESS_IO_ERROR;
-        }
+        bool choice = false;
+        GuessError guess_err = read_yes_no(YN_NO_DEFAULT, &choice);
+        if (guess_err) return guess_err;
 
-        if (choice != '\n') getchar();
-        int err = 0;
+        TreeError err;
 
-        switch (choice) {
-            case 'n':
-            case 'N':
-                if (type & TNT_LEFT) {
-                    *direction = TWD_LEFT;
-                    return 0;
-                } else {
-                    err = nonexistent_item(node, TREE_ATTACH_LEFT);
-                    *direction = TWD_QUIT;
-                    return 0;
-                }
-
-            case 'y':
-            case 'Y':
-            default:
-                if (type & TNT_RIGHT) {
-                    *direction = TWD_RIGHT;
-                    return 0;
-                } else {
-                    err = nonexistent_item(node, TREE_ATTACH_RIGHT);
-                    *direction = TWD_QUIT;
-                    return 0;
-                }
+        if (choice) {
+            if (type & TNT_RIGHT) {
+                *direction = TWD_RIGHT;
+                return 0;
+            } else {
+                err = nonexistent_item(node, TREE_ATTACH_RIGHT);
+                *direction = TWD_QUIT;
+                return err;
+            }
+        } else {
+            if (type & TNT_LEFT) {
+                *direction = TWD_LEFT;
+                return 0;
+            } else {
+                err = nonexistent_item(node, TREE_ATTACH_LEFT);
+                *direction = TWD_QUIT;
+                return err;
+            }
         }
     }
 }

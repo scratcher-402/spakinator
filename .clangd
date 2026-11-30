@@ -1,0 +1,15 @@
+CompileFlags:
+    Add: [-xc, -std=c99, -Wall, -Wextra, -D_GNU_SOURCE]
+Diagnostics:
+  Suppress: misc-definitions-in-headers
+  ClangTidy:
+    Add:
+      - clang-analyzer-*
+      - bugprone-*
+      - performance-*
+      - misc-redundant-expression
+      - readability-misleading-indentation
+      - portability-*
+    Remove:
+      - bugprone-easily-swappable-parameters
+    FastCheckFilter: Loose

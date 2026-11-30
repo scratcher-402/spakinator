@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -g -fsanitize=address,leak,undefined
+CFLAGS = -g -fsanitize=address,leak,undefined -std=c99 -Wall -Wextra -D_GNU_SOURCE
 SRCS = $(wildcard *.c)
 TARGET = akinator
 SPDEBUG_H = lib/sptree/lib/spdebug2/spdebug.h

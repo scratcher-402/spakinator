@@ -59,7 +59,7 @@ static inline void my_skip_spaces(const char** strp) {
 static int get_string_size(const char* str, size_t* size_ptr, size_t* full_size_ptr) {
     size_t size = 0;
 
-    skip_spaces(&str);
+    my_skip_spaces(&str);
     if (*str != '"') {
         $err("[get_string_size] Expected beginning of a string");
         return 1;
@@ -119,7 +119,7 @@ int my_tree_element_deserialize(const char** strp, NodeItem* item) {
     char* text = (char*)calloc(string_size + 1, sizeof(char));
 
     // $vs(*strp);
-    skip_spaces(strp);
+    my_skip_spaces(strp);
     // $vs(*strp);
     *strp += 1;
 
