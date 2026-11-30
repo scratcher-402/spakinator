@@ -1,14 +1,14 @@
 #include "database.h"
 #include "guess.h"
 #include "spdebug.h"
+#include "definition.h"
 
 // TODO: compare + definition
 // TODO*: озвучка через espeak
 // TODO*: GUI
 
 // TODO: better messages
-// TODO: check warnings
-// TODO*: run dot from program, more beautiful, verify
+// TODO*: run dot from program, more beautiful
 int main(int argc, const char** argv) {
     if (argc != 2) {
         fprintf(stderr, "Usage: %s path/to/db.txt\n", (argc != 0) ? argv[0] : "akinator");
@@ -31,6 +31,7 @@ int main(int argc, const char** argv) {
             "Select action: \n"
             " 1) Start guessing\n"
             " 2) Dump database to dot file\n"
+            " 3) Get definition\n"
             " 0) Quit\n"
             "> "
         );
@@ -41,6 +42,7 @@ int main(int argc, const char** argv) {
             ret = 1;
             goto cleanup;
         }
+        clear_input();
 
         switch (choice) {
             case 1: {
@@ -71,6 +73,23 @@ int main(int argc, const char** argv) {
                     } else {
                         $info("Dot dump saved to tree_sump.dot");
                     }
+                }
+
+                break;
+
+            case 3:
+                {
+                    char* text = NULL;
+
+                    printf("Please enter object name.\n> ");
+                    GuessError guess_err = read_string(&text);
+                    if (guess_err) {
+                        $err("Error while reading user input, code %d", (int)guess_err);
+                        break;
+                    }
+
+                    print_definition(db.root, text);
+                    free(text);
                 }
 
                 break;

@@ -1,3 +1,6 @@
 [submodule "lib/sptree"]
 	path = lib/sptree
 	url = https://github.com/scratcher-402/sptree.git
+[submodule "lib/spstack"]
+	path = lib/spstack
+	url = https://github.com/scratcher-402/spstack.git

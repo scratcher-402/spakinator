@@ -7,7 +7,7 @@
 #include "spdebug.h"
 #include "tree.h"
 
-static inline void print_tag(size_t depth) {
+void print_tag(size_t depth) {
     for (size_t _ = 0; _ < depth + 1; _++) putchar('>');
     putchar(' ');
 }
@@ -17,6 +17,20 @@ typedef enum {
     YN_DEFAULT_N = 1,
     YN_DEFAULT_Y = 2,
 } YesNoDefault;
+
+GuessError clear_input() {
+    int c = 0;
+    do {
+        c = getchar();
+    } while (c != '\n' && c != EOF); // clear input
+
+    if (c == EOF) {
+        $err("[read_yes_no] Error while reading user input");
+        return GUESS_IO_ERROR;
+    }
+
+    return GUESS_OK;
+}
 
 static GuessError read_yes_no(YesNoDefault def, bool* ans) {
     char choice = 0;
@@ -30,15 +44,8 @@ static GuessError read_yes_no(YesNoDefault def, bool* ans) {
         }
 
         if (choice != '\n') {
-            int c = 0;
-            do {
-                c = getchar();
-            } while (c != '\n' && c != EOF); // clear input
-
-            if (c == EOF) {
-                $err("[read_yes_no] Error while reading user input");
-                return GUESS_IO_ERROR;
-            }
+            GuessError err = clear_input();
+            if (err) return err;
         }
     } while (def == YN_NO_DEFAULT && choice == '\n');
 
@@ -59,19 +66,29 @@ static GuessError read_yes_no(YesNoDefault def, bool* ans) {
     }
 }
 
-static int create_new_item_from_input(TreeNode** node) {
+GuessError read_string(char** string_ptr) {
     char* text = NULL;
     size_t n = 0;
     ssize_t result = getline(&text, &n, stdin);
     if (result == -1) {
         $errno;
-        $err("[add_item] Error while reading user input");
+        $err("[read_string] Error while reading user input");
         free(text);
         return GUESS_IO_ERROR;
     }
 
     char* pos = strchr(text, '\n');
     if (pos != NULL) *pos = '\0';
+
+    *string_ptr = text;
+
+    return GUESS_OK;
+}
+
+static int create_new_item_from_input(TreeNode** node) {
+    char* text = NULL;
+    GuessError guess_err = read_string(&text);
+    if (guess_err) return guess_err;
 
     NodeItem item = {
         .text = text,

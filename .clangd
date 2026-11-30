@@ -1,7 +1,7 @@
 CompileFlags:
     Add: [-xc, -std=c99, -Wall, -Wextra, -D_GNU_SOURCE]
 Diagnostics:
-  Suppress: misc-definitions-in-headers
+  Suppress: [misc-definitions-in-headers, unused-includes]
   ClangTidy:
     Add:
       - clang-analyzer-*

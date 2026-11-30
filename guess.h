@@ -9,4 +9,8 @@ typedef enum {
     GUESS_UPDATE_DB,
 } GuessError;
 
+// TODO: move utils to utils.h
+void print_tag(size_t n);
+GuessError clear_input();
+GuessError read_string(char** string_ptr);
 GuessError guess_start(Database* db);
