@@ -1,5 +1,13 @@
 #include "stack.h"
 
-int find_object(TreeNode* root, const char* def, TreeNode** result_node);
-int save_path_to_object(TreeNode* node, Stack* stk);
-int print_definition(TreeNode* root, const char* def);
+typedef enum {
+    DEF_OK = 0,
+    DEF_TREE_ERR,
+    DEF_STACK_ERR,
+    DEF_ERR_NOT_FOUND,
+} DefError;
+
+DefError find_object(TreeNode* root, const char* def, TreeNode** result_node);
+DefError save_object_path(TreeNode* node, Stack* stk);
+DefError print_definition(TreeNode* root, const char* def);
+DefError compare_objects(TreeNode* root, const char* obj1, const char* obj2);

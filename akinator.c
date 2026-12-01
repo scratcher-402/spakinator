@@ -3,7 +3,7 @@
 #include "spdebug.h"
 #include "definition.h"
 
-// TODO: compare + definition
+// TODO: compare
 // TODO*: озвучка через espeak
 // TODO*: GUI
 
@@ -32,6 +32,7 @@ int main(int argc, const char** argv) {
             " 1) Start guessing\n"
             " 2) Dump database to dot file\n"
             " 3) Get definition\n"
+            " 4) Compare objects\n"
             " 0) Quit\n"
             "> "
         );
@@ -88,11 +89,38 @@ int main(int argc, const char** argv) {
                         break;
                     }
 
-                    print_definition(db.root, text);
+                    DefError err = print_definition(db.root, text);
+                    if (err) $err("Error while printing definition");
                     free(text);
                 }
 
                 break;
+
+            case 4:
+            {
+                char* text1 = NULL;
+                char* text2 = NULL;
+
+                printf("Please enter first object name.\n> ");
+                GuessError guess_err = read_string(&text1);
+                if (guess_err) {
+                    $err("Error while reading user input, code %d", (int)guess_err);
+                    break;
+                }
+                printf("Please enter second object name.\n> ");
+                guess_err = read_string(&text2);
+                if (guess_err) {
+                    $err("Error while reading user input, code %d", (int)guess_err);
+                    break;
+                }
+
+                DefError err = compare_objects(db.root, text1, text2);
+                if (err) $err("Error while printing definition");
+                free(text1);
+                free(text2);
+            }
+
+            break;
 
             case 0:
                 goto cleanup;
