@@ -115,7 +115,9 @@ static int nonexistent_item(TreeNode* node, TreeAttachMode mode) {
     TreeError tree_err = TREE_OK;
 
     if (choice) {
-        printf("What is it? > ");
+        printf("What is it? > \n"
+                "Please enter a name of an object matching this definition.\n"
+                "> ");
         err = create_new_item_from_input(&new_node);
         if (err) return err;
 
@@ -143,7 +145,9 @@ static int handle_leaf(TreeNode* node) {
         TreeNode* old_variant = NULL;
         TreeNode* new_variant = NULL;
 
-        printf("What is it? > ");
+        printf("What is it?\n"
+                "Please enter a name of another object matching this definition.\n"
+                "> ");
         int err = create_new_item_from_input(&new_variant);
         if (err) return err;
 

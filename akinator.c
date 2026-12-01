@@ -3,7 +3,6 @@
 #include "spdebug.h"
 #include "definition.h"
 
-// TODO: compare
 // TODO*: озвучка через espeak
 // TODO*: GUI
 

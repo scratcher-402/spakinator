@@ -133,6 +133,7 @@ cleanup:
     return ret;
 }
 
+// TODO: split into functions
 DefError compare_objects(TreeNode* root, const char* obj1, const char* obj2) {
     assert(root != NULL);
     assert(obj1 != NULL);
